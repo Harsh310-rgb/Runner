@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Temple Runner Clone</title>
+  <style>
+    body { margin:0; overflow:hidden; background:#222; }
+    canvas { display:block; margin:0 auto; background:#333; touch-action: none; }
+    #startBtn {
+      position:absolute; top:40%; left:50%; transform:translate(-50%,-50%);
+      font-size:2em; padding:20px 40px; color:white; background:green; border:none;
+      border-radius:10px; cursor:pointer; z-index:10;
+    }
+  </style>
+</head>
+<body>
+  <button id="startBtn">START GAME</button>
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const player = { x: canvas.width/2, y: canvas.height-150, w:50, h:50, speed:15 };
+    const obstacles = [];
+    let gameRunning = false;
+    let gameOver = false;
+
+    function drawPlayer() {
+      ctx.fillStyle = "yellow";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+    }
+
+    function createObstacle() {
+      const obsWidth = 50;
+      const obsX = Math.random() * (canvas.width - obsWidth);
+      obstacles.push({ x: obsX, y: -50, w: obsWidth, h:50 });
+    }
+
+    function drawObstacles() {
+      ctx.fillStyle = "red";
+      obstacles.forEach(o => {
+        o.y += 10;
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+      });
+    }
+
+    function checkCollision() {
+      obstacles.forEach(o => {
+        if (player.x < o.x + o.w && player.x + player.w > o.x &&
+            player.y < o.y + o.h && player.y + player.h > o.y) {
+          gameRunning = false;
+          gameOver = true;
+        }
+      });
+    }
+
+    function gameLoop() {
+      if (!gameRunning) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawPlayer();
+      drawObstacles();
+      checkCollision();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    setInterval(() => {
+      if (gameRunning) createObstacle();
+    }, 1500);
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft" && player.x > 0) player.x -= player.speed;
+      if (e.key === "ArrowRight" && player.x + player.w < canvas.width) player.x += player.speed;
+    });
+
+    window.addEventListener("touchstart", e => {
+      const touchX = e.touches[0].clientX;
+      if (touchX < canvas.width/2 && player.x > 0) player.x -= player.speed;
+      else if (touchX >= canvas.width/2 && player.x + player.w < canvas.width) player.x += player.speed;
+    });
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      gameRunning = true;
+      gameOver = false;
+      obstacles.length = 0;
+      player.x = canvas.width/2;
+      document.getElementById("startBtn").style.display = "none";
+      gameLoop();
+    });
+
+    function showGameOver() {
+      ctx.fillStyle = "white";
+      ctx.font = "50px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("GAME OVER", canvas.width/2, canvas.height/2);
+    }
+
+    setInterval(() => {
+      if (gameOver) {
+        showGameOver();
+        document.getElementById("startBtn").innerText = "RESTART GAME";
+        document.getElementById("startBtn").style.display = "block";
+      }
+    }, 100);
+  </script>
+</body>
+</html>
